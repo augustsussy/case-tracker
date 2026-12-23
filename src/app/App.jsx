@@ -8,7 +8,7 @@ import QA from '../features/qa/QA.jsx'
 import Performance from '../features/performance/Performance.jsx'
 import Settings from '../features/settings/Settings.jsx'
 
-const tables = ['profiles', 'clients', 'workflow_statuses', 'case_reports', 'qa_evaluations', 'eod_entries', 'activity_logs']
+const tables = ['profiles', 'case_reports', 'qa_evaluations', 'eod_entries', 'activity_logs']
 const pages = { Dashboard, 'Case tracker': Cases, 'QA monitoring': QA, Performance, Settings }
 
 export default function App() {
@@ -47,6 +47,7 @@ export default function App() {
   return (
     <div className="app">
       <nav>
+        <strong className="brand">Case Tracker</strong>
         {Object.keys(pages).filter(p => p !== 'Settings' || me.role === 'admin')
           .map(p => <button key={p} aria-current={p === page} onClick={() => setPage(p)}>{p}</button>)}
         <button onClick={reload}>Refresh</button>{signOut}

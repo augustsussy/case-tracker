@@ -17,30 +17,15 @@ create table profiles (
   created_at timestamptz not null default now(),
   unique (team_id, id)
 );
-create table clients (
-  id uuid primary key default gen_random_uuid(),
-  team_id uuid not null references teams(id),
-  name text not null,
-  is_active boolean not null default true,
-  unique (team_id, name), unique (team_id, id)
-);
-create table workflow_statuses (
-  id uuid primary key default gen_random_uuid(),
-  team_id uuid not null references teams(id),
-  name text not null,
-  sort_order int not null default 0,
-  is_active boolean not null default true,
-  unique (team_id, name), unique (team_id, id)
-);
 create table case_reports (
   id uuid primary key default gen_random_uuid(),
   team_id uuid not null references teams(id),
   analyst_id uuid not null,
-  client_id uuid not null,
-  status_id uuid not null,
+  client text not null check (trim(client) <> ''),
+  status text not null check (status in ('On going','Completed','CI','CI Datacon')),
   report_date date not null,
   due_date date,
-  order_type text not null check (order_type in ('RR','FO')),
+  order_type text not null check (order_type in ('RR','FO','N/A')),
   poi_name text not null check (trim(poi_name) <> ''),
   case_url text not null check (case_url ~* '^https?://'),
   report_type text not null check (report_type in ('AQC','ADJ','AP','ADI','IQS','A/PRD','LEGAL')),
@@ -53,9 +38,7 @@ create table case_reports (
   updated_at timestamptz not null default now(),
   archived_at timestamptz,
   unique (team_id, id),
-  foreign key (team_id, analyst_id) references profiles(team_id, id),
-  foreign key (team_id, client_id) references clients(team_id, id),
-  foreign key (team_id, status_id) references workflow_statuses(team_id, id)
+  foreign key (team_id, analyst_id) references profiles(team_id, id)
 );
 create table qa_evaluations (
   id uuid primary key default gen_random_uuid(),
@@ -127,25 +110,21 @@ do $$ declare t text; begin
     execute format('create trigger touch before update on %I for each row execute function touch()', t);
     execute format('create trigger log after insert or update on %I for each row execute function log_change()', t);
   end loop;
-  foreach t in array array['teams','profiles','clients','workflow_statuses','case_reports','qa_evaluations','eod_entries','activity_logs'] loop
+  foreach t in array array['teams','profiles','case_reports','qa_evaluations','eod_entries','activity_logs'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from anon, authenticated', t);
     execute format('grant select on %I to authenticated', t);
   end loop;
 end $$;
-grant insert, update on profiles, clients, workflow_statuses, case_reports, qa_evaluations, eod_entries to authenticated;
+grant insert, update on profiles, case_reports, qa_evaluations, eod_entries to authenticated;
 grant update on teams to authenticated;
 
 create policy read on teams for select using (id = my_team());
 create policy edit on teams for update using (id = my_team() and my_role() = 'admin');
 
-do $$ declare t text; begin
-  foreach t in array array['profiles','clients','workflow_statuses'] loop
-    execute format('create policy read on %I for select using (team_id = my_team())', t);
-    execute format('create policy add on %I for insert with check (team_id = my_team() and my_role() = ''admin'')', t);
-    execute format('create policy edit on %I for update using (team_id = my_team() and my_role() = ''admin'')', t);
-  end loop;
-end $$;
+create policy read on profiles for select using (team_id = my_team());
+create policy add on profiles for insert with check (team_id = my_team() and my_role() = 'admin');
+create policy edit on profiles for update using (team_id = my_team() and my_role() = 'admin');
 
 create policy read on case_reports for select using (team_id = my_team()
   and (my_role() <> 'analyst' or analyst_id = auth.uid()));

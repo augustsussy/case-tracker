@@ -18,7 +18,5 @@ export default function Settings({ me, db, reload }) {
       { key: 'role', label: 'Role', required: true, column: true, options: [['admin', 'Admin'], ['analyst', 'Analyst'], ['qa_reviewer', 'QA Reviewer'], ['viewer', 'Viewer']] },
       active,
     ], r => r.id !== me.id)}
-    {table('Clients', 'clients', [name, active])}
-    {table('Workflow statuses', 'workflow_statuses', [name, { key: 'sort_order', label: 'Order', type: 'number', required: true, column: true }, active])}
   </>
 }

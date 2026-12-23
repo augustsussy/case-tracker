@@ -20,9 +20,9 @@ export default function Dashboard({ db }) {
       </div>
       <div className="cards">{Object.entries(cards).map(([k, v]) => <div key={k}>{k}<strong>{v}</strong></div>)}</div>
       <h3>Reports by status</h3>
-      {db.workflow_statuses.map(s => {
-        const n = reports.filter(r => r.status_id === s.id).length
-        return <label key={s.id}>{s.name}: {n}<progress value={n} max={reports.length || 1} /></label>
+      {['On going', 'Completed', 'CI', 'CI Datacon'].map(status => {
+        const n = reports.filter(r => r.status === status).length
+        return <label key={status}>{status}: {n}<progress value={n} max={reports.length || 1} /></label>
       })}
       <Summary rows={eod} dateKey="work_date" stats={prodStats} />
       <h3>Recent activity</h3>
